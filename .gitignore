@@ -1,0 +1,8 @@
+result
+result-*
+.direnv/
+# Test fixtures, when run by hand
+tests/fixtures/rust/target/
+tests/fixtures/typescript/node_modules/
+__pycache__/
+.pytest_cache/

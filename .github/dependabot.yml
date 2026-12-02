@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # Actions are pinned to commit SHAs; this proposes bumps as PRs.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The TypeScript fixture's vitest, so the integration test keeps running
+  # against a current version. Plugins and tools come from nixpkgs, which
+  # Dependabot can't update: update-lock.yml bumps it weekly instead.
+  - package-ecosystem: npm
+    directory: /tests/fixtures/typescript
+    schedule:
+      interval: weekly
+    groups:
+      fixture:
+        patterns: ["*"]

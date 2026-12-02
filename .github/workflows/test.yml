@@ -1,0 +1,82 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Weekly, so a break caused by something outside the repo (a nixpkgs
+  # binary cache change, the runners) shows up even when nothing changes here
+  schedule:
+    - cron: "0 6 * * 1"
+  # Called by update-lock.yml so a new flake.lock is tested before it is
+  # committed (pushes made with GITHUB_TOKEN don't trigger workflows).
+  workflow_call:
+    inputs:
+      lock:
+        description: Replacement flake.lock contents
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Apply candidate flake.lock
+        if: inputs.lock != ''
+        env:
+          LOCK: ${{ inputs.lock }}
+        run: jq . <<<"$LOCK" >flake.lock
+      - run: nix develop -c just lint
+      # Evaluates every system, including aarch64-darwin, without building
+      - run: nix develop -c just check
+
+  # tests/spec: startup, keymaps, compat (nix flake check)
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Apply candidate flake.lock
+        if: inputs.lock != ''
+        env:
+          LOCK: ${{ inputs.lock }}
+        run: jq . <<<"$LOCK" >flake.lock
+      - run: nix flake check -L
+
+  # tests/integration: find, run and debug tests in each fixture project
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, go, typescript, rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Apply candidate flake.lock
+        if: inputs.lock != ''
+        env:
+          LOCK: ${{ inputs.lock }}
+        run: jq . <<<"$LOCK" >flake.lock
+      - run: nix build -L .#tests.integration.${{ matrix.language }}
