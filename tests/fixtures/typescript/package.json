@@ -1,1 +1,1 @@
-{ "name": "tproj", "private": true, "type": "module", "devDependencies": { "vitest": "3.2.4" } }
+{ "name": "tproj", "private": true, "type": "module", "devDependencies": { "vitest": "5.1.2" } }
