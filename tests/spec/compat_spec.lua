@@ -46,7 +46,8 @@ describe('nvim-nio fix (andrew/compat.lua)', function()
     require('nio').run(function()
       local client = require('nio').lsp.get_client_by_id(id)
       local err, result = client.request.textDocument_references({
-        textDocument = { uri = vim.uri_from_bufnr(buf) },
+        -- vim.uri.from_buf since Neovim 0.13 (vim.uri_from_bufnr is deprecated)
+        textDocument = { uri = (require('vim.uri').from_buf or vim.uri_from_bufnr)(buf) },
         position = { line = 0, character = 0 },
         context = { includeDeclaration = false },
       }, buf)
