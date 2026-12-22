@@ -3,6 +3,12 @@
 -- <leader>ft picks one to debug or run, <leader>tc runs them all.
 local M = {}
 
+-- Neovim 0.13 renamed vim.uri_to_bufnr / vim.uri_to_fname to vim.uri.to_buf /
+-- vim.uri.to_fname and deprecates the old names; older Neovims only have those.
+local vim_uri = require('vim.uri')
+local uri_to_buf = vim_uri.to_buf or vim_uri.uri_to_bufnr
+local uri_to_fname = vim_uri.to_fname or vim_uri.uri_to_fname
+
 --[[ Tests for a symbol
 
 Finds every reference to the symbol under the cursor (LSP references). A
@@ -126,7 +132,7 @@ end
 -- search then misses tests reached through helpers (tests/integration
 -- typescript fails).
 local function open_hidden(uri)
-  local buf = vim.uri_to_bufnr(uri)
+  local buf = uri_to_buf(uri)
   if not vim.api.nvim_buf_is_loaded(buf) then vim.fn.bufload(buf) end
   if vim.bo[buf].filetype == '' then vim.bo[buf].filetype = vim.filetype.match({ buf = buf }) or '' end
   return buf
@@ -239,7 +245,7 @@ function M.find(callback, max_depth)
   end
 
   local function classify(uri, row, depth)
-    local path = vim.uri_to_fname(uri)
+    local path = uri_to_fname(uri)
     path = vim.uv.fs_realpath(path) or path
     pending = pending + 1
     consumer.test_at(path, row, function(pos)
